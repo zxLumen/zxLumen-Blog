@@ -119,6 +119,17 @@ import /etc/caddy/sites/*.caddy
 	import deny
 	import accesslog
 
+	# 纯扫描 IP:整站 444 直接断开,不进应用、不产生 404 噪音。
+	# 依据(2026-11-28 24h 回放):两个 IP 合计 1,031 次请求,贡献 661/701 条 404、
+	# 807 个不同路径,0 次 /api/collector、0 次业务写入;200 仅 26 次且都是它们自己
+	# 爬到的 /、/api/health、_next 静态块。UA 97.1%(1,001/1,031)是 curl/8.7.1。
+	# 用 remote_ip(不是 X-Forwarded-For),不可伪造。
+	# 用 handle 包一层:和 probes 一样,保证它排在站点末尾的 catch-all handle 之前。
+	@scan_ip remote_ip 185.177.72.23 185.177.72.70
+	handle @scan_ip {
+		respond 444
+	}
+
 	# 搜索引擎入口:由 Caddy 直接返回,避免再落到 Next 产生 404。
 	# robots 明确 Allow /,并把 sitemap 指向同域 /sitemap.xml。
 	handle /robots.txt {

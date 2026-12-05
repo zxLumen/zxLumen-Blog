@@ -4,6 +4,19 @@
 orderhub.{$DOMAIN} {
 	import accesslog
 	import deny
+
+	# WordPress 枚举/漏洞扫描路径:OrderHub 不是 WordPress,这些路径在上游没有真实路由,
+	# 命中直接 404,不打上游、不产生 5xx。
+	# 依据(2026-11-28 24h 回放):这些路径 531 次请求里 0 次合法请求(477 次是 SPA 首页壳
+	# 200 soft-404),且 10 条 5xx 里的 9 条落在这里 —— 扫描器向这些 POST 带 body
+	# (如 username=admin)时上游 401/404 不读 body,keep-alive 残留字节把下一个请求行
+	# 拼成 "username=adminGET ...",Python http.server 回 501 Unsupported method。
+	# (第 10 条同类 501 落在 /api/graphql,不在本规则内,见报告「待你拍板」。)
+	@wp_scan {
+		path_regexp wp_scan `(?i)^/(?:wp/)?(?:wp-json(?:/|$)|wp-admin(?:/|$)|wp-content(?:/|$)|wp-includes(?:/|$)|wp-login\.php(?:$|/)|xmlrpc\.php(?:$|/)|wp-sitemap[^/]*\.xml$|author-sitemap\.xml$|index\.php(?:$|/))`
+	}
+	respond @wp_scan 404
+
 	request_body {
 		max_size 20MB
 	}
