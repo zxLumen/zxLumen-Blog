@@ -1,0 +1,7 @@
+# 嘴替(Next.js,跑在宿主机 3100)
+zuiti.{$DOMAIN} {
+	import accesslog
+	import deny
+
+	reverse_proxy host.docker.internal:3100
+}

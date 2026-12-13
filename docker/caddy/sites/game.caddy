@@ -1,0 +1,8 @@
+# 酒桌游戏(独立仓库 zxLumen/game,独立容器 game:3000)
+#
+# 房间数据在 game-data 卷里,不再写主站 SQLite;Caddy 只做反代。
+game.{$DOMAIN} {
+	import accesslog
+	import webapp
+	reverse_proxy game:3000
+}
