@@ -1,0 +1,6 @@
+# 服务器本地覆盖：本文件不会被博客栈的 CI 同步覆盖，
+# 但 `docker compose` 会自动合并 docker-compose.yml + 本文件。
+# 目的：cadvisor 的 cgroup 内存会计入扫描到的页缓存，偶发逼近 256m 上限，抬到 384m。
+services:
+  cadvisor:
+    mem_limit: 384m

@@ -32,6 +32,12 @@ npm-debug.log*
 .vercel/
 out/
 
+# 测试产物(Playwright)
+test-results/
+playwright-report/
+blob-report/
+tests-suite/.auth/
+
 # 个人简历(含个人信息,不入库;仅保留生成脚本 resume.py / 样式 resume.css)
 apps/next-home/resume/resume.md
 apps/next-home/resume/resume.html
@@ -41,5 +47,39 @@ apps/next-home/public/resume.pdf
 # 个人资料(真实内容不入库;仓库仅保留 content.local.example.ts)
 packages/shared/src/content.local.ts
 
+# 运行时站点内容(export:content 生成 + 简历/二维码副本,不入库,部署时手动上传)
+docker/site-content/
+
 # 微信二维码(个人联系方式,不入库,部署时手动上传)
 apps/next-home/public/wechat.png
+
+# 视频横屏封面(cover:vlog 生成到 docker/site-content/vlog/,不入库)
+# 这里是指向它的软链,让本地 dev 也能用同一个 /vlog/<vid>.jpg 路径
+apps/next-home/public/vlog
+
+# 应用栏图标(/admin 面板上传到 docker/site-content/apps/,不入库)
+# 这里是指向它的软链,让本地 dev 也能用同一个 /apps/<id>.png 路径
+apps/next-home/public/apps
+
+docs/proxy.yaml
+
+# 品牌原图(2048² 大文件,只归档备查;站点只用派生的优化图,不入库)
+assets/brand-source/
+# 服务器侧部署备份 / staging(ci-run.sh 生成,不进仓库)
+docker/.deploy-backup/
+docker/*.staged
+
+# 服务器侧运维工件(线上 docker/ 目录直接改,不入版本库)
+docker/.env
+docker/.env.*
+docker/*.bak
+docker/*.bak-*
+docker/*.bak.*
+docker/*.staged
+docker/*.fetched
+docker/.last-deployed
+docker/.auto-deploy.lock
+docker/auto-deploy.log
+docker/backups/
+docker/site-content/
+docker/.deploy-backup/
