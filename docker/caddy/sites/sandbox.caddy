@@ -13,6 +13,15 @@ code-sandbox.{$DOMAIN} {
 # 不要在 docker/Caddyfile 或 Opencode-Pocket 的 ci-run.sh 里重复追加。
 preview.{$DOMAIN} {
 	import accesslog
+
+	# 2026-12-23：preview 层拦截超长/畸形 URI 与扫描 UA，直接 444 断开，不转发上游。
+	# 依据 24h 日志：32 条 502 全部来自 preview / 20.97.169.6 / bissa-nemesiis/1.0，
+	# 请求为 734 B 畸形路径；正常 preview 页面与其它 host 不受影响。
+	@preview_bad_uri {
+		expression {http.request.uri}.size() > 2048 || {http.request.header.User-Agent}.lowerAscii().contains("bissa-nemesiis/1.0")
+	}
+	respond @preview_bad_uri 444
+
 	rewrite * /preview{path}
 	reverse_proxy sandbox-caddy:80
 }

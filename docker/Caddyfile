@@ -34,6 +34,15 @@
 	handle @known_probe {
 		respond 444
 	}
+
+	# 2026-12-24：全站入口按 UA 拦截扫描器 bissa-nemesiis/1.0（大小写不敏感），
+	# 不按 IP 封、不全局限制 URI 长度；preview 既有的超长 URI/扫描 UA 规则保持不变。
+	@scanner_ua_bissa {
+		expression {http.request.header.User-Agent}.lowerAscii().contains("bissa-nemesiis/1.0")
+	}
+	handle @scanner_ua_bissa {
+		respond 444
+	}
 }
 
 # 访问日志(站点级 `log` = access log;全局 `log` 是运行日志,别混)
