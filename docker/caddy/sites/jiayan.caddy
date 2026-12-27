@@ -1,0 +1,17 @@
+# 家宴 · 家庭聚会食谱应用 → jiayan.zxlumen.cn
+#
+# 宿主机 :8101，由 systemd 托管（/etc/systemd/system/jiayan.service），
+# SQLite 落 /home/ubuntu/Projects/jiayan/jiayan.db。
+# 与 company / douying 一样不在容器里，Caddy 经 host.docker.internal 反代。
+# 安装位置：/home/ubuntu/zxLumen-Blog/docker/caddy/sites/jiayan.caddy（容器内 /etc/caddy/sites/）。
+jiayan.{$DOMAIN} {
+	import secure
+	import accesslog
+	reverse_proxy host.docker.internal:8101 {
+		# 主动探活：进程挂掉/端口不通时 30s 内摘除，返回 503 而不是等 3s 超时 502。
+		health_uri /healthz
+		health_interval 10s
+		fail_duration 30s
+		max_fails 2
+	}
+}
