@@ -1,0 +1,9 @@
+# 梦幻合宠实验室（Bilibili AI 游戏活动作品）
+# 纯静态站点：文件由 ../deploy.sh 同步到 site-content/pet，Caddy 直接 file_server。
+# 无后端、无容器、无环境变量；会被主站 iframe 嵌入，所以用 webapp（允许 frame-ancestors）。
+pet.{$DOMAIN} {
+	import accesslog
+	import webapp
+	root * /srv/site/pet
+	file_server
+}
