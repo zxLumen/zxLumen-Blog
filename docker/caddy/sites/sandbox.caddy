@@ -4,6 +4,17 @@
 # 详见 https://github.com/zxLumen/Opencode-Pocket/blob/main/docs/vps-sandbox.md
 code-sandbox.{$DOMAIN} {
 	import accesslog
+
+	# 2026-12-28 审计（承接 12-26 草案）：非 HTML 客户端访问 / 或 /server(/) 会被上游
+	# 返回 7,202 B 旧版外壳，引用根路径 /_assets/*（均 404）；正常浏览器导航 Accept 含
+	# text/html，/ 返回正常壳且资源 200、/server/ 302→/，不受影响。
+	# 仅拦入口壳的非 HTML 请求，不影响 /api/*、/server/<key>/session/<id>。
+	@non_html_shell_probe {
+		path / /server /server/
+		expression {http.request.header.Accept}.lowerAscii().contains("text/html") == false
+	}
+	respond @non_html_shell_probe 444
+
 	reverse_proxy sandbox-caddy:80 {
 		import sse
 	}
@@ -17,8 +28,11 @@ preview.{$DOMAIN} {
 	# 2026-12-23：preview 层拦截超长/畸形 URI 与扫描 UA，直接 444 断开，不转发上游。
 	# 依据 24h 日志：32 条 502 全部来自 preview / 20.97.169.6 / bissa-nemesiis/1.0，
 	# 请求为 734 B 畸形路径；正常 preview 页面与其它 host 不受影响。
+	# 2026-12-30：补充约 706 B 的扫描畸形 URI（/(X(A))/...NemesIIS...default.aspx/...，
+	# UA 伪装普通浏览器、绕过 >2048/bissa），解码含 %E2%80%A8 会让 helper 抛
+	# ERR_UNESCAPED_CHARACTERS；这些特征无真实预览路由，命中直接 444。
 	@preview_bad_uri {
-		expression {http.request.uri}.size() > 2048 || {http.request.header.User-Agent}.lowerAscii().contains("bissa-nemesiis/1.0")
+		expression {http.request.uri}.size() > 2048 || {http.request.header.User-Agent}.lowerAscii().contains("bissa-nemesiis/1.0") || {http.request.uri}.lowerAscii().contains("nemesiis") || {http.request.uri}.lowerAscii().contains("default.aspx") || {http.request.uri}.lowerAscii().contains("(x(a))") || {http.request.uri}.lowerAscii().contains("%e2%80%a8")
 	}
 	respond @preview_bad_uri 444
 

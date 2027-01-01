@@ -7,6 +7,18 @@
 jiayan.{$DOMAIN} {
 	import secure
 	import accesslog
+
+	# 2026-12-28 审计：jiayan 无 POST / 路由；扫描器 POST / 带 body 时上游不读 body，
+	# keep-alive 残留字节会污染下一条 /healthz 主动探活（返回 501），Caddy 短暂把
+	# upstream 标为 unhealthy 并返回 503。边缘直接 444，正常 GET / 与 /api/* 不受影响。
+	@post_root_probe {
+		method POST
+		path /
+	}
+	handle @post_root_probe {
+		respond 444
+	}
+
 	reverse_proxy host.docker.internal:8101 {
 		# 主动探活：进程挂掉/端口不通时 30s 内摘除，返回 503 而不是等 3s 超时 502。
 		health_uri /healthz

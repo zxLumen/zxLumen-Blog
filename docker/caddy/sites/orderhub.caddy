@@ -5,6 +5,17 @@ orderhub.{$DOMAIN} {
 	import accesslog
 	import deny
 
+	# 2026-12-28 审计：OrderHub 的 POST 均在 /api/*，根路径 POST 无真实路由；扫描器
+	# POST / 的 body 不被上游 Python handler 读取会污染 keep-alive，下一条请求拼成
+	# "username=adminPOST /" 触发 501。边缘直接 444，避免 401/501 与连接污染。
+	@post_root_probe {
+		method POST
+		path /
+	}
+	handle @post_root_probe {
+		respond 444
+	}
+
 	# WordPress 枚举/漏洞扫描路径:OrderHub 不是 WordPress,这些路径在上游没有真实路由,
 	# 命中直接 404,不打上游、不产生 5xx。
 	# 依据(2026-11-28 24h 回放):这些路径 531 次请求里 0 次合法请求(477 次是 SPA 首页壳

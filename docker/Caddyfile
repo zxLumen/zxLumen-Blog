@@ -43,6 +43,74 @@
 	handle @scanner_ua_bissa {
 		respond 444
 	}
+
+	# 2026-12-28 扫描波补齐（仅匹配日志中确认无业务路由的探测路径；不按 IP 封）：
+	# .env* 全部变体（.env1/.env2/.env_copy/.envs/... 等）。
+	@probe_env_variants {
+		path_regexp probe_env_variants `(?i)^/(?:.*/)?\.env[a-z0-9._~;-]*(?:/.*)?$`
+	}
+	handle @probe_env_variants {
+		respond 444
+	}
+
+	# API 配置/文档/构建清单探测（全局均只命中 404/401，不含真实业务接口）。
+	@probe_api_docs {
+		path_regexp probe_api_docs `(?i)^/(?:api/(?:auth/providers|admin/runtime-config\.json|ai/v1|request-logs|config/runtime-config\.json)|redoc|docs|_next/(?:routes-manifest|build-manifest)\.json)$`
+	}
+	handle @probe_api_docs {
+		respond 444
+	}
+
+	# PHP 壳/信息探测（本机站点均非 PHP 应用；命中 404 或 SPA soft-404）。
+	@probe_php {
+		path_regexp probe_php `(?i)\.php[0-9]?(?:/|$)`
+	}
+	handle @probe_php {
+		respond 444
+	}
+
+	# VCS/云凭据/SSH/key/日志/备份等敏感文件探测。
+	@probe_sensitive {
+		path_regexp probe_sensitive `(?i)^/(?:.*/)?(?:\.(?:svn|hg|bzr|ssh|vscode|config|azure|circleci|chef|elasticbeanstalk|m2|gnupg|kube|docker|DS_Store|my\.cnf|pgpass|esmtprc|msmtprc|bash_history|htpasswd(?:[.\-].*)?|dockercfg|nuget)|_netrc|CVS|_darcs|server\.key|key\.pem|privatekey\.key|id_rsa|authorized_keys|Dockerrun\.aws\.json|Procfile|appspec\.yml|buildspec\.yml|amplifyconfiguration\.json|service-account[^/]*\.json|serviceAccountCredentials\.json|sa\.json|key(?:file)?\.json|gcp-[^/]*\.json|google-[^/]*\.json|firebase-(?:adminsdk|key)\.json|application_default_credentials\.json|google-services\.json|robomongo\.json|nuget\.config|Properties/launchSettings\.json|server-status|actuator/(?:configprops|heapdump|health|metrics|mappings|beans|threaddump)|_profiler(?:/.*)?)(?:/.*)?$`
+	}
+	handle @probe_sensitive {
+		respond 444
+	}
+
+	# 备份/配置/日志/密钥文件后缀探测。
+	@probe_backup_files {
+		path_regexp probe_backup_files `(?i)\.(?:sql|bak|old|save|swp|orig|tar\.gz|tgz|7z|conf|log|pem|key|ini|toml)$`
+	}
+	handle @probe_backup_files {
+		respond 444
+	}
+
+	# WordPress/CMS 探测（站点均非 WordPress）。
+	@probe_wp {
+		path_regexp probe_wp `(?i)^/(?:.*/)?(?:wp-json(?:/.*)?|wp-sitemap[^/]*\.xml|author-sitemap\.xml|index\.php(?:/.*)?|wp-config[^/]*|web\.config(?:\.[a-z]+)?)$`
+	}
+	handle @probe_wp {
+		respond 444
+	}
+
+	# 根站 zxlumen.cn 专属：这些路径在根站 24h 内全为 404/444；同路径在其它站点
+	# 可能是真实接口（如 code-sandbox /api/config 200），所以用 host 限定。
+	@probe_zx_api {
+		host zxlumen.cn
+		path_regexp probe_zx_api `(?i)^/(?:api/(?:settings|openapi\.json|runtime-config\.json|graphql|swagger\.json|config|config/runtime-config\.json|auth/providers|admin/runtime-config\.json|ai/v1|request-logs)|openapi\.json|swagger\.json|redoc|docs|_next/(?:routes-manifest|build-manifest)\.json|_next/static/.+\.js\.map)$`
+	}
+	handle @probe_zx_api {
+		respond 444
+	}
+
+	# code-sandbox 专属：API 配置/文档探测与该域名 24h 内全为 404 的旧壳主题/vite 探测。
+	@probe_cs_api {
+		host code-sandbox.zxlumen.cn
+		path_regexp probe_cs_api `(?i)^/(?:api/(?:settings|openapi\.json|runtime-config\.json|graphql|swagger\.json|config/runtime-config\.json)|_assets/(?:vite\.js|themes/[^/]+\.json))$`
+	}
+	handle @probe_cs_api {
+		respond 444
+	}
 }
 
 # 访问日志(站点级 `log` = access log;全局 `log` 是运行日志,别混)
