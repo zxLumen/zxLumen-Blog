@@ -14,6 +14,7 @@ import { AdminThemePanel } from './admin/AdminThemePanel.js'
 import { AdminChatbotPanel } from './admin/AdminChatbotPanel.js'
 import { AdminAiPanel } from './admin/AdminAiPanel.js'
 import { VisitorDetailRow } from './admin/VisitorDetailRow.js'
+import { SiteVisitorsPanel } from './admin/SiteVisitorsPanel.js'
 import { adminFetch } from './admin/admin-fetch.js'
 import {
   validTab,
@@ -1799,9 +1800,11 @@ export function AdminPanel({ projects, vlogSeries, apps }: { projects?: Project[
             </p>
           </div>
 
+          <SiteVisitorsPanel />
+
           <div className="zx-panel">
             <h3>
-              访客明细 <span>共 {(stats.visitors ?? []).length} 位 · 全部历史 · 按最近活跃排序 · 点击行展开操作记录</span>
+              个人主页访客明细 <span>共 {(stats.visitors ?? []).length} 位 · 全部历史 · 按最近活跃排序 · 点击行展开操作记录</span>
             </h3>
             {(stats.visitors ?? []).length === 0 ? (
               <div className="zx-c-empty">暂无访客</div>

@@ -37,12 +37,14 @@ if [ "${IMAGE_TAG}" != "latest" ]; then
   git -C "${TMP}" fetch -q --depth 1 origin "${REF}"
   git -C "${TMP}" checkout -q FETCH_HEAD -- \
     docker/Caddyfile docker/caddy docker/caddy-smoke.sh \
-    docker/docker-compose.yml docker/deploy.sh docker/ci-run.sh docker/observability
+    docker/docker-compose.yml docker/deploy.sh docker/ci-run.sh docker/observability \
+    scripts/collect-site-visitors.py
 
   # 脚本自身先更新(deploy.sh 末尾要跑 caddy-smoke.sh,漏同步就会静默跳过冒烟)
   cp "${TMP}/docker/deploy.sh"      ./deploy.sh      && chmod +x ./deploy.sh
   cp "${TMP}/docker/ci-run.sh"      ./ci-run.sh      && chmod +x ./ci-run.sh
   cp "${TMP}/docker/caddy-smoke.sh" ./caddy-smoke.sh && chmod +x ./caddy-smoke.sh
+  cp "${TMP}/scripts/collect-site-visitors.py" ./collect-site-visitors.py && chmod +x ./collect-site-visitors.py
 
   # ---- 源侧校验(空目录 / 坏提交 / checkout 失败都拦住)----
   # 空 glob 在 Caddy 里是合法的,光靠 validate 拦不住"路由全没了"

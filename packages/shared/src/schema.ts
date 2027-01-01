@@ -616,3 +616,58 @@ export interface FeedbackRow {
   status: 'pending' | 'sent' | 'failed'
   created_at: string
 }
+
+/** 全站子域访客(Caddy 日志聚合,自动收录日志中出现的新域名) */
+export interface SiteHostVisitorStat {
+  host: string
+  /** 页面浏览(真实访客的 HTML 页面加载) */
+  pv: number
+  /** 独立访客(IP+UA 指纹,且加载过静态资源、无扫描探测) */
+  uv: number
+  /** 域名总请求(含 API/机器流量,仅作参考) */
+  requests: number
+  todayPv: number
+  todayUv: number
+  /** 访问 ≥2 天的独立访客数 */
+  returningUv: number
+  firstSeen: string
+  lastSeen: string
+}
+
+export interface SiteHostVisitorDaily {
+  day: string
+  pv: number
+  uv: number
+}
+
+export interface SiteHostVisitorRow {
+  vid: string
+  ip: string
+  ua: string
+  device: string
+  pv: number
+  days: number
+  returning: boolean
+  firstSeen: string
+  lastSeen: string
+  topPages: { path: string; pv: number }[]
+}
+
+export interface SiteHostVisitorsDetail {
+  host: string
+  pv: number
+  uv: number
+  requests: number
+  daily: SiteHostVisitorDaily[]
+  visitors: SiteHostVisitorRow[]
+  total: number
+}
+
+export interface SiteVisitorsOverview {
+  ok: boolean
+  /** 历史覆盖区间(北京时间 MM-DD HH:mm);空 = 还没有数据 */
+  range: { firstSeen: string; lastSeen: string } | null
+  /** 采集器最近一次运行时间(MM-DD HH:mm) */
+  updatedAt: string
+  hosts: SiteHostVisitorStat[]
+}
