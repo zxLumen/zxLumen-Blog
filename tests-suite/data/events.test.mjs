@@ -73,6 +73,50 @@ test('viewerAppHistory:按访客聚合打开次数与最后一次日期', () => 
   db.close()
 })
 
+test('stats visitors:返回全部历史访客(不截断 30 位)且按最近活跃倒序', () => {
+  const db = freshDb()
+  for (let i = 1; i <= 35; i++) {
+    db.addEvent({ type: 'visit', cid: `c${String(i).padStart(2, '0')}`, target: '/' })
+  }
+  // 最早访问的 c01 再补一条最新事件,应排到第一位
+  db.addEvent({ type: 'contact_click', cid: 'c01', target: 'email' })
+
+  const vs = db.stats({ visitors: true }).visitors
+  assert.equal(vs.length, 35)
+  assert.equal(vs[0].cid, 'c01')
+  assert.ok(vs.some((v) => v.cid === 'c35'))
+
+  // 单访客最近操作保留上限 200 条(交替 target 避免连续去重)
+  db.addEvent({ type: 'visit', cid: 'heavy', target: '/' })
+  for (let i = 0; i < 260; i++) {
+    db.addEvent({ type: 'section_view', cid: 'heavy', target: i % 2 ? '/#about' : '/#projects' })
+  }
+  const heavy = db.stats({ visitors: true }).visitors.find((v) => v.cid === 'heavy')
+  assert.equal(heavy.recent.length, 200)
+
+  db.close()
+})
+
+test('stats visitors:过滤只有曝光/离开/区块浏览的全 0 幽灵访客,保留有真实行为的访客', () => {
+  const db = freshDb()
+  // 真实访客
+  db.addEvent({ type: 'visit', cid: 'real', target: '/' })
+  // 只有 app_impression 的幽灵 cid(并发首访埋点各领一个 cid)
+  db.addEvent({ type: 'app_impression', cid: 'ghost1', target: 'github', dwell: 0 })
+  db.addEvent({ type: 'leave', cid: 'ghost2', target: '/', dwell: 5 })
+  db.addEvent({ type: 'section_view', cid: 'ghost3', target: '/#about', dwell: 3 })
+  // 没有 visit 但有点击行为的访客仍保留
+  db.addEvent({ type: 'contact_click', cid: 'clicker', target: 'email' })
+
+  const vs = db.stats({ visitors: true }).visitors
+  assert.deepEqual(
+    vs.map((v) => v.cid).sort(),
+    ['clicker', 'real'],
+  )
+
+  db.close()
+})
+
 test('addEvent dwell 被规整为非负整数(负数归 0 不下发,小数取整)', () => {
   const db = freshDb()
   db.addEvent({ type: 'visit', cid: 'c1' })

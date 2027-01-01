@@ -6,7 +6,9 @@ import type { SqliteDb, StatsStore } from './types.js'
 const SESSION_GAP_MS = 30 * 60 * 1000
 
 /** 访客明细「最近操作」保留的最大条数 */
-const RECENT_MAX = 30
+const RECENT_MAX = 200
+/** 单访客事件流最多读取条数(倒序取最新;防异常大 cid 拖慢接口) */
+const HIST_MAX = 2000
 
 /**
  * 构造访客明细的「最近操作」流水(时间倒序)。
@@ -175,18 +177,31 @@ export function statsStore(db: SqliteDb): StatsStore {
         appClicksByTarget,
       }
 
-      // ---- 访客访问详情(最近活跃的 30 位;仅 opts.visitors 时计算) ----
+      // ---- 访客访问详情(全部历史访客,按最近活跃倒序;仅 opts.visitors 时计算) ----
       let visitors: VisitorDetail[] = []
       if (wantVisitors) {
+        // 只统计有真实行为的访客:排除仅有 app_impression/leave/section_view 的幽灵 cid
+        // (并发首访埋点各领了一个 cid 导致的全 0 记录,历史数据保留但不再展示)
         const visitorRows = db
           .prepare(
             `SELECT cid,
                     SUM(CASE WHEN type='visit' THEN 1 ELSE 0 END) AS visits,
                     SUM(CASE WHEN type='resume_download' THEN 1 ELSE 0 END) AS resumeDownloads,
+                    MIN(ts) AS firstTs,
                     MAX(ts) AS lastTs
-               FROM events WHERE cid != '' GROUP BY cid ORDER BY lastTs DESC LIMIT 30`,
+               FROM events WHERE cid != '' GROUP BY cid
+              HAVING visits > 0 OR resumeDownloads > 0
+                  OR SUM(CASE WHEN type IN ('project_click','contact_click','app_click','vlog_play') THEN 1 ELSE 0 END) > 0
+                  OR cid IN (SELECT author_cid FROM comments WHERE archived=0 AND author_cid != '')
+              ORDER BY lastTs DESC`,
           )
-          .all() as { cid: string; visits: number; resumeDownloads: number; lastTs: string }[]
+          .all() as {
+          cid: string
+          visits: number
+          resumeDownloads: number
+          firstTs: string
+          lastTs: string
+        }[]
 
         const nickRows = db
           .prepare(
@@ -233,13 +248,14 @@ export function statsStore(db: SqliteDb): StatsStore {
           clickByCid.set(r.cid, m)
         }
 
+        // 倒序取最新 HIST_MAX 条,再翻回时间升序交给会话/最近操作计算
         const histStmt = db.prepare(
           `SELECT ts, type, target, referrer, ua, dwell FROM events
-            WHERE cid = ? ORDER BY ts ASC, id ASC LIMIT 500`,
+            WHERE cid = ? ORDER BY ts DESC, id DESC LIMIT ?`,
         )
 
         visitors = visitorRows.map((r) => {
-          const hist = histStmt.all(r.cid) as {
+          const histDesc = histStmt.all(r.cid, HIST_MAX) as {
             ts: string
             type: EventType
             target: string
@@ -247,6 +263,7 @@ export function statsStore(db: SqliteDb): StatsStore {
             ua: string
             dwell: number
           }[]
+          const hist = histDesc.reverse()
           const { count: sessions, avgSec } = computeSessions(hist)
           let referrer = ''
           for (const h of hist) if (!referrer && h.referrer) referrer = h.referrer
@@ -255,7 +272,7 @@ export function statsStore(db: SqliteDb): StatsStore {
             alias: aliasMap.get(r.cid) ?? '',
             nickname: nickMap.get(r.cid) ?? '',
             lastSeen: bjTime(r.lastTs),
-            firstSeen: bjTime(hist[0]?.ts ?? r.lastTs),
+            firstSeen: bjTime(r.firstTs),
             returning: (visitDays.get(r.cid) ?? 0) >= 2,
             device: parseDevice(hist[hist.length - 1]?.ua ?? ''),
             sessions,

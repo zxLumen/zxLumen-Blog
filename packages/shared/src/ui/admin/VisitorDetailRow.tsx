@@ -239,7 +239,7 @@ export function VisitorDetailRow({
 
             {ops.length > 0 && (
               <div className="zx-visitor-block">
-                <span className="zx-visitor-block-title">最近操作</span>
+                <span className="zx-visitor-block-title">最近操作（最多 200 条）</span>
                 <div className="zx-visitor-ops zx-mono zx-muted">
                   {ops.map((e, i) => (
                     <div key={i} className="zx-visitor-op">

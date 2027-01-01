@@ -1801,7 +1801,7 @@ export function AdminPanel({ projects, vlogSeries, apps }: { projects?: Project[
 
           <div className="zx-panel">
             <h3>
-              访客明细 <span>最近活跃 · 点击行展开操作记录</span>
+              访客明细 <span>共 {(stats.visitors ?? []).length} 位 · 全部历史 · 按最近活跃排序 · 点击行展开操作记录</span>
             </h3>
             {(stats.visitors ?? []).length === 0 ? (
               <div className="zx-c-empty">暂无访客</div>
