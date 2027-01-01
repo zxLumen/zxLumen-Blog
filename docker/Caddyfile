@@ -53,9 +53,17 @@
 		respond 444
 	}
 
+	# 2027-01-01 审计补齐：运行期配置 JS/JSON 探测（24h 内 200 均为 SPA 软 404 HTML 壳，无真实 JSON）。
+	@probe_env_config_js {
+		path_regexp probe_env_config_js `(?i)^/(?:runtime-env\.js|__env\.js|client-config\.json|app\.config\.json|_environment)$`
+	}
+	handle @probe_env_config_js {
+		respond 444
+	}
+
 	# API 配置/文档/构建清单探测（全局均只命中 404/401，不含真实业务接口）。
 	@probe_api_docs {
-		path_regexp probe_api_docs `(?i)^/(?:api/(?:auth/providers|admin/runtime-config\.json|ai/v1|request-logs|config/runtime-config\.json)|redoc|docs|_next/(?:routes-manifest|build-manifest)\.json)$`
+		path_regexp probe_api_docs `(?i)^/(?:api/(?:auth/providers|admin/runtime-config\.json|ai/v1|request-logs|config/runtime-config\.json|public-config)|redoc|docs|_next/(?:routes-manifest|build-manifest)\.json)$`
 	}
 	handle @probe_api_docs {
 		respond 444
@@ -71,7 +79,7 @@
 
 	# VCS/云凭据/SSH/key/日志/备份等敏感文件探测。
 	@probe_sensitive {
-		path_regexp probe_sensitive `(?i)^/(?:.*/)?(?:\.(?:svn|hg|bzr|ssh|vscode|config|azure|circleci|chef|elasticbeanstalk|m2|gnupg|kube|docker|DS_Store|my\.cnf|pgpass|esmtprc|msmtprc|bash_history|htpasswd(?:[.\-].*)?|dockercfg|nuget)|_netrc|CVS|_darcs|server\.key|key\.pem|privatekey\.key|id_rsa|authorized_keys|Dockerrun\.aws\.json|Procfile|appspec\.yml|buildspec\.yml|amplifyconfiguration\.json|service-account[^/]*\.json|serviceAccountCredentials\.json|sa\.json|key(?:file)?\.json|gcp-[^/]*\.json|google-[^/]*\.json|firebase-(?:adminsdk|key)\.json|application_default_credentials\.json|google-services\.json|robomongo\.json|nuget\.config|Properties/launchSettings\.json|server-status|actuator/(?:configprops|heapdump|health|metrics|mappings|beans|threaddump)|_profiler(?:/.*)?)(?:/.*)?$`
+		path_regexp probe_sensitive `(?i)^/(?:.*/)?(?:\.(?:svn|hg|bzr|ssh|vscode|config|azure|circleci|chef|elasticbeanstalk|m2|gnupg|kube|docker|DS_Store|my\.cnf|pgpass|esmtprc|msmtprc|bash_history|htpasswd(?:[.\-].*)?|dockercfg|nuget|dev\.vars|pypirc)|_netrc|CVS|_darcs|server\.key|key\.pem|privatekey\.key|id_rsa|authorized_keys|Dockerrun\.aws\.json|Procfile|appspec\.yml|buildspec\.yml|amplifyconfiguration\.json|service-account[^/]*\.json|serviceAccountCredentials\.json|sa\.json|key(?:file)?\.json|gcp-[^/]*\.json|google-[^/]*\.json|firebase-(?:adminsdk|key)\.json|application_default_credentials\.json|google-services\.json|robomongo\.json|nuget\.config|Properties/launchSettings\.json|server-status|actuator/(?:configprops|heapdump|health|metrics|mappings|beans|threaddump)|_profiler(?:/.*)?)(?:/.*)?$`
 	}
 	handle @probe_sensitive {
 		respond 444
@@ -79,7 +87,7 @@
 
 	# 备份/配置/日志/密钥文件后缀探测。
 	@probe_backup_files {
-		path_regexp probe_backup_files `(?i)\.(?:sql|bak|old|save|swp|orig|tar\.gz|tgz|7z|conf|log|pem|key|ini|toml)$`
+		path_regexp probe_backup_files `(?i)\.(?:sql\.gz|sql|bak|old|save|swp|orig|tar\.gz|tgz|7z|conf|log|pem|key|ini|toml)$`
 	}
 	handle @probe_backup_files {
 		respond 444
@@ -97,7 +105,7 @@
 	# 可能是真实接口（如 code-sandbox /api/config 200），所以用 host 限定。
 	@probe_zx_api {
 		host zxlumen.cn
-		path_regexp probe_zx_api `(?i)^/(?:api/(?:settings|openapi\.json|runtime-config\.json|graphql|swagger\.json|config|config/runtime-config\.json|auth/providers|admin/runtime-config\.json|ai/v1|request-logs)|openapi\.json|swagger\.json|redoc|docs|_next/(?:routes-manifest|build-manifest)\.json|_next/static/.+\.js\.map)$`
+		path_regexp probe_zx_api `(?i)^/(?:api/(?:settings|openapi\.json|runtime-config\.json|graphql|swagger\.json|config|config/runtime-config\.json|auth/providers|admin/runtime-config\.json|ai/v1|request-logs|public-config)|openapi\.json|swagger\.json|redoc|docs|_next/(?:routes-manifest|build-manifest)\.json|_next/static/.+\.js\.map)$`
 	}
 	handle @probe_zx_api {
 		respond 444
@@ -106,7 +114,7 @@
 	# code-sandbox 专属：API 配置/文档探测与该域名 24h 内全为 404 的旧壳主题/vite 探测。
 	@probe_cs_api {
 		host code-sandbox.zxlumen.cn
-		path_regexp probe_cs_api `(?i)^/(?:api/(?:settings|openapi\.json|runtime-config\.json|graphql|swagger\.json|config/runtime-config\.json)|_assets/(?:vite\.js|themes/[^/]+\.json))$`
+		path_regexp probe_cs_api `(?i)^/(?:api/(?:settings|openapi\.json|runtime-config\.json|graphql|swagger\.json|config/runtime-config\.json|public-config)|_assets/(?:vite\.js|themes/[^/]+\.json))$`
 	}
 	handle @probe_cs_api {
 		respond 444
