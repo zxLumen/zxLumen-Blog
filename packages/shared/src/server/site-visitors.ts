@@ -39,7 +39,7 @@ export function getSiteVisitorsOverview(): SiteVisitorsOverview {
   try {
     const today = bjDay()
     const rng = db
-      .prepare(`SELECT MIN(first_ts) AS f, MAX(last_ts) AS l FROM visitors WHERE ${GOOD}`)
+      .prepare(`SELECT MIN(v.first_ts) AS f, MAX(v.last_ts) AS l FROM visitors v WHERE ${GOOD}`)
       .get() as { f: number | null; l: number | null }
     const todayRows = db
       .prepare(
