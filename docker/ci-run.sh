@@ -108,7 +108,7 @@ if [ "${IMAGE_TAG}" != "latest" ]; then
   # pilot / pilot-stock 目前只存在于服务器(或 pilot 分支),尚未进 main;
   # 上面的整目录替换会把它们删掉(2026-11-16 / 2026-11-22 即因此丢失,试点域名 TLS alert 80)。
   # 仓库里没有、但部署前备份里有的,原样补回。
-  for f in pilot.caddy pilot-stock.caddy; do
+  for f in pilot.caddy pilot-stock.caddy hua.caddy; do
     if [ ! -f "./caddy/sites/${f}" ] && [ -f "${BAK}/sites/${f}" ]; then
       cp -a "${BAK}/sites/${f}" "./caddy/sites/${f}"
       echo "==> 保留服务器独有路由:${f}"
