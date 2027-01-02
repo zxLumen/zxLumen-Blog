@@ -1,0 +1,16 @@
+# 画几笔 · 随手画 → 一幅画/动画 → hua.zxlumen.cn
+#
+# 宿主机 :8098，由 systemd 托管（/etc/systemd/system/sketch2art.service），
+# 数据落 /home/ubuntu/Projects/sketch2art/data（SQLite + 产物）。
+# 与 company / douying / jiayan 一样不在容器里，Caddy 经 host.docker.internal 反代。
+# 安装位置：/home/ubuntu/zxLumen-Blog/docker/caddy/sites/hua.caddy（容器内 /etc/caddy/sites/）。
+hua.{$DOMAIN} {
+	import secure
+	import accesslog
+	reverse_proxy host.docker.internal:8098 {
+		health_uri /api/health
+		health_interval 10s
+		fail_duration 30s
+		max_fails 2
+	}
+}

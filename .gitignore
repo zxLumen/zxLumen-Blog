@@ -68,3 +68,22 @@ assets/brand-source/
 # 服务器侧部署备份 / staging(ci-run.sh 生成,不进仓库)
 docker/.deploy-backup/
 docker/*.staged
+
+# 服务器侧运维工件(线上 docker/ 目录直接改,不入版本库)
+docker/.env
+docker/.env.*
+docker/*.bak
+docker/*.bak-*
+docker/*.bak.*
+docker/*.staged
+docker/*.fetched
+docker/.last-deployed
+docker/.auto-deploy.lock
+docker/auto-deploy.log
+docker/backups/
+docker/site-content/
+docker/.deploy-backup/
+
+# 运维脚本运行副本(源: scripts/collect-site-visitors.py; CI 同步到 docker/, 根目录供 cron 使用)
+/collect-site-visitors.py
+/docker/collect-site-visitors.py
